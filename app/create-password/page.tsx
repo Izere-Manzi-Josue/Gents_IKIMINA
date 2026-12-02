@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Suspense } from "react";
 
-export default function CreatePasswordPage() {
+function CreatePasswordForm() {
   const search = useSearchParams();
   const router = useRouter();
   const token = search.get("token") ?? "";
@@ -52,7 +53,9 @@ export default function CreatePasswordPage() {
       setMessage("Password created successfully. Redirecting you to sign in…");
       setTimeout(() => router.push("/login"), 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your password.");
+      setError(
+        err instanceof Error ? err.message : "Could not create your password.",
+      );
     } finally {
       setBusy(false);
     }
@@ -145,5 +148,13 @@ export default function CreatePasswordPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function CreatePasswordPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CreatePasswordForm />
+    </Suspense>
   );
 }
