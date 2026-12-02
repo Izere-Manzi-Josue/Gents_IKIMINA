@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum ContributionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContributionMethod {
+  MOBILE_MONEY
+  BANK
+  CASH
+}
+
+enum PenaltyStatus {
+  UNPAID
+  PAID
+  WAIVED
+}
+
+enum MemberStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum WithdrawalCategory {
+  INVESTMENT
+  OPERATIONAL_EXPENSE
+  EMERGENCY_FUND
+  MEMBER_REFUND
+  OTHER
+}
+model Group {
+  id String @id @default(cuid())
+  name String
+  monthlyShare Int @default(20000)
+  penaltyAmount Int @default(2000)
+  penaltyPercent Int @default(10)
+  dueDay Int @default(7)
+  currency String @default("RWF")
+  timezone String @default("Africa/Kigali")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  members Member[]
+  contributions Contribution[]
+  penalties Penalty[]
+  withdrawals Withdrawal[]
+  notifications Notification[]
+  auditLogs AuditLog[]
+  proofAssets ProofAsset[]
+  contributionDrafts ContributionDraft[]
+}
+model Member {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  memberNumber Int
+  name String
+  email String?
+  phone String @unique
+  nationalId String?
+  dateJoined DateTime @default(now())
+  status MemberStatus @default(ACTIVE)
+  role Role @default(MEMBER)
+  passwordHash String?
+  resetToken String? @unique
+  resetTokenExpiry DateTime?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  contributions Contribution[]
+  penalties Penalty[]
+  sessions Session[]
+  notifications Notification[]
+  auditLogs AuditLog[]
+  proofAssets ProofAsset[]
+  contributionDraft ContributionDraft?
+  @@unique([groupId,memberNumber])
+  @@index([groupId,status])
+  @@index([email])
+}
+model Session {
+  id String @id @default(cuid())
+  token String @unique
+  memberId String
+  member Member @relation(fields:[memberId],references:[id],onDelete:Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([memberId])
+}
+model Contribution {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  memberId String
+  member Member @relation(fields:[memberId],references:[id],onDelete:Cascade)
+  submissionId String
+  month String
+  amount Int
+  penaltyIncluded Int @default(0)
+  method ContributionMethod @default(MOBILE_MONEY)
+  reference String?
+  note String?
+  proofUrl String?
+  paymentDate DateTime @default(now())
+  status ContributionStatus @default(PENDING)
+  rejectionReason String?
+  submittedAt DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedById String?
+  @@index([groupId,status])
+  @@index([memberId,month])
+  @@index([submissionId])
+  @@unique([memberId,month,submissionId])
+}
+model Penalty {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  memberId String
+  member Member @relation(fields:[memberId],references:[id],onDelete:Cascade)
+  month String
+  amount Int
+  status PenaltyStatus @default(UNPAID)
+  generatedAt DateTime @default(now())
+  paidAt DateTime?
+  waivedAt DateTime?
+  @@unique([memberId,month])
+  @@index([groupId,status])
+}
+model Withdrawal {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  amount Int
+  date DateTime @default(now())
+  beneficiary String
+  description String
+  category WithdrawalCategory
+  supportingDocUrl String?
+  createdById String
+  createdAt DateTime @default(now())
+  @@index([groupId,date])
+}
+model Notification {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  memberId String?
+  member Member? @relation(fields:[memberId],references:[id],onDelete:Cascade)
+  title String
+  message String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([memberId,createdAt])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  memberId String?
+  member Member? @relation(fields:[memberId],references:[id],onDelete:SetNull)
+  action String
+  entity String
+  entityId String?
+  previousValue String?
+  newValue String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+  @@index([groupId,createdAt])
+}
+
+
+model ProofAsset {
+  id String @id @default(cuid())
+  groupId String
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  memberId String
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  fileName String
+  mimeType String
+  data Bytes
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@index([groupId, expiresAt])
+  @@index([memberId, createdAt])
+}
+
+model ContributionDraft {
+  id String @id @default(cuid())
+  memberId String @unique
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  groupId String
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  data Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime
+  @@index([groupId, expiresAt])
+}

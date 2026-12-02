@@ -1,0 +1,2 @@
+import {prisma} from "@/lib/prisma";
+export async function audit(data:{groupId:string;memberId?:string;action:string;entity:string;entityId?:string;previousValue?:unknown;newValue?:unknown;ipAddress?:string}){await prisma.auditLog.create({data:{groupId:data.groupId,memberId:data.memberId,action:data.action,entity:data.entity,entityId:data.entityId,previousValue:data.previousValue?JSON.stringify(data.previousValue):undefined,newValue:data.newValue?JSON.stringify(data.newValue):undefined,ipAddress:data.ipAddress}})}

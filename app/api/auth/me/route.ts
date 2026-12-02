@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";import {getSessionMember} from "@/lib/session";export async function GET(){const m=await getSessionMember();if(!m)return NextResponse.json({user:null},{status:401});return NextResponse.json({user:{id:m.id,name:m.name,email:m.email,phone:m.phone,role:m.role,memberNumber:m.memberNumber,status:m.status,groupId:m.groupId}})}
