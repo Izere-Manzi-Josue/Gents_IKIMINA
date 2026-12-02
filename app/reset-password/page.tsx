@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Suspense } from "react";
 
-export default function Reset() {
+function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -82,7 +83,7 @@ export default function Reset() {
             LEFT SIDE
         ========================================================== */}
         <div
-                  className="
+          className="
           hidden md:flex md:flex-col
             bg-[linear-gradient(160deg,#2f7650_0%,#205b3d_100%)]
             text-[#edf5ed]
@@ -507,5 +508,19 @@ export default function Reset() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

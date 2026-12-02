@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { rwf } from "@/lib/format";
 import MemberHeaderClient from "@/components/MemberHeaderClient";
@@ -28,7 +29,7 @@ type ContributionData = {
   penalties: Record<string, number>;
 };
 
-export default function ContributePage() {
+function ContributePageContent() {
   const searchParams = useSearchParams();
 
   const [data, setData] = useState<ContributionData | null>(null);
@@ -76,13 +77,18 @@ export default function ContributePage() {
 
         setData(result);
 
-        const draftResponse = await fetch("/api/member/draft", { cache: "no-store" });
+        const draftResponse = await fetch("/api/member/draft", {
+          cache: "no-store",
+        });
         if (draftResponse.ok) {
           const saved = await draftResponse.json();
           if (saved.draft) {
-            setMonths(Array.isArray(saved.draft.months) ? saved.draft.months : []);
+            setMonths(
+              Array.isArray(saved.draft.months) ? saved.draft.months : [],
+            );
             setIncludePenalty(Boolean(saved.draft.includePenalty));
-            if (saved.draft.paymentDate) setPaymentDate(saved.draft.paymentDate);
+            if (saved.draft.paymentDate)
+              setPaymentDate(saved.draft.paymentDate);
             if (saved.draft.method) setMethod(saved.draft.method);
             setReference(saved.draft.reference || "");
             setNote(saved.draft.note || "");
@@ -122,21 +128,32 @@ export default function ContributePage() {
       month: "2-digit",
       day: "2-digit",
     }).formatToParts(new Date());
-    const currentYear = Number(parts.find((part) => part.type === "year")?.value);
-    const currentMonth = Number(parts.find((part) => part.type === "month")?.value);
+    const currentYear = Number(
+      parts.find((part) => part.type === "year")?.value,
+    );
+    const currentMonth = Number(
+      parts.find((part) => part.type === "month")?.value,
+    );
     const currentDay = Number(parts.find((part) => part.type === "day")?.value);
     const currentKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
 
     return months.reduce((sum, month) => {
       const [year, monthNumber] = month.split("-").map(Number);
       const isPastMonth = month < currentKey;
-      const isOverdueCurrentMonth = month === currentKey && currentDay >= data.group.dueDay;
+      const isOverdueCurrentMonth =
+        month === currentKey && currentDay >= data.group.dueDay;
       const due = isPastMonth || isOverdueCurrentMonth;
       const ledgerAmount = Number(data.penalties?.[month] ?? 0);
-      const configuredAmount = Number(data.group.penaltyAmount || (data.group.monthlyShare * data.group.penaltyPercent / 100) || 2000);
+      const configuredAmount = Number(
+        data.group.penaltyAmount ||
+          (data.group.monthlyShare * data.group.penaltyPercent) / 100 ||
+          2000,
+      );
       // A selected overdue month must show the configured penalty even if the
       // scheduled penalty-generation job has not created its ledger row yet.
-      return sum + (due ? Math.max(ledgerAmount, configuredAmount) : ledgerAmount);
+      return (
+        sum + (due ? Math.max(ledgerAmount, configuredAmount) : ledgerAmount)
+      );
     }, 0);
   }, [data, months, includePenalty]);
 
@@ -182,7 +199,8 @@ export default function ContributePage() {
   }
 
   const statusByMonth = useMemo(
-    () => new Map((data?.availableMonths ?? []).map((month) => [month.key, month])),
+    () =>
+      new Map((data?.availableMonths ?? []).map((month) => [month.key, month])),
     [data],
   );
 
@@ -205,9 +223,7 @@ export default function ContributePage() {
     setIncludePenalty(value);
   }
 
-  async function submitContribution(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function submitContribution(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setMessage("");
@@ -240,9 +256,7 @@ export default function ContributePage() {
       const result = await response.json();
 
       if (!response.ok) {
-        setMessage(
-          result.error || "Could not submit contribution.",
-        );
+        setMessage(result.error || "Could not submit contribution.");
 
         return;
       }
@@ -269,13 +283,26 @@ export default function ContributePage() {
       const response = await fetch("/api/member/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ months, includePenalty, paymentDate, method, reference, note, proofUrl }),
+        body: JSON.stringify({
+          months,
+          includePenalty,
+          paymentDate,
+          method,
+          reference,
+          note,
+          proofUrl,
+        }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not save draft.");
-      setMessage("Draft saved securely. It will expire automatically in 6 hours.");
+      if (!response.ok)
+        throw new Error(result.error || "Could not save draft.");
+      setMessage(
+        "Draft saved securely. It will expire automatically in 6 hours.",
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save draft.");
+      setMessage(
+        error instanceof Error ? error.message : "Could not save draft.",
+      );
     } finally {
       setDrafting(false);
     }
@@ -374,9 +401,7 @@ export default function ContributePage() {
                       disabled={
                         months.length >=
                         visibleMonths.filter(
-                          (month) =>
-                            !month.paid &&
-                            !month.pending,
+                          (month) => !month.paid && !month.pending,
                         ).length
                       }
                     >
@@ -494,7 +519,8 @@ export default function ContributePage() {
       text-[#958d82]
     "
                 >
-                  Select any month. Paid and pending months are shown but cannot be recorded again.
+                  Select any month. Paid and pending months are shown but cannot
+                  be recorded again.
                 </span>
 
                 {/* 4 COLUMNS × 3 ROWS */}
@@ -514,15 +540,32 @@ export default function ContributePage() {
 
                     const monthPenalty = (() => {
                       const parts = new Intl.DateTimeFormat("en-CA", {
-                        timeZone: "Africa/Kigali", year: "numeric", month: "2-digit", day: "2-digit",
+                        timeZone: "Africa/Kigali",
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
                       }).formatToParts(new Date());
-                      const y = Number(parts.find((part) => part.type === "year")?.value);
-                      const m = Number(parts.find((part) => part.type === "month")?.value);
-                      const d = Number(parts.find((part) => part.type === "day")?.value);
+                      const y = Number(
+                        parts.find((part) => part.type === "year")?.value,
+                      );
+                      const m = Number(
+                        parts.find((part) => part.type === "month")?.value,
+                      );
+                      const d = Number(
+                        parts.find((part) => part.type === "day")?.value,
+                      );
                       const current = `${y}-${String(m).padStart(2, "0")}`;
-                      const overdue = month.key < current || (month.key === current && d >= data.group.dueDay);
+                      const overdue =
+                        month.key < current ||
+                        (month.key === current && d >= data.group.dueDay);
                       const ledger = Number(data.penalties?.[month.key] ?? 0);
-                      const configured = Number(data.group.penaltyAmount || (data.group.monthlyShare * data.group.penaltyPercent / 100) || 2000);
+                      const configured = Number(
+                        data.group.penaltyAmount ||
+                          (data.group.monthlyShare *
+                            data.group.penaltyPercent) /
+                            100 ||
+                          2000,
+                      );
                       return overdue ? Math.max(ledger, configured) : ledger;
                     })();
 
@@ -908,5 +951,15 @@ export default function ContributePage() {
         </main>
       )}
     </div>
+  );
+}
+
+export default function ContributePage() {
+  return (
+    <Suspense
+      fallback={<div className="p-6">Loading contribution page...</div>}
+    >
+      <ContributePageContent />
+    </Suspense>
   );
 }
